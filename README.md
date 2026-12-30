@@ -11,6 +11,7 @@ wallpaper, behind your windows, and most of it is see-through.
 - **Computer:** processor, memory, free disk space, battery, network speed,
   plugged-in drives and music controls.
 - **Weather and moon:** today, the next three days, sunrise, sunset and moon phase.
+- **Backups:** when you last backed up, if you use Pika Backup. If you don't, it stays hidden.
 - **Sky:** which planets are up right now, plus coming meteor showers, eclipses
   and other events.
 - **Solar system:** where every planet really is today, and how long a message or
@@ -39,9 +40,11 @@ It uses the Fira Sans and Fira Sans Condensed fonts, which come with Pop!_OS.
 
 ## Start it
 
-Download this folder, open a terminal in it, and choose your city:
+Download it, go into its folder, and choose your city:
 
 ```bash
+git clone https://github.com/flip-and-burn/space-widget
+cd space-widget
 ./tools-widget.py --city "London"
 ```
 

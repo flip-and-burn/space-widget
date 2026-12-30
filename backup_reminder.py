@@ -47,6 +47,11 @@ def add_months(t, months):
     return day.replace(year=year, month=month, day=min(day.day, last)).timestamp()
 
 
+def in_use(records=RECORDS):
+    """Whether Pika has ever been opened here. If not, the widget doesn't mention backups."""
+    return any(record.parent.is_dir() for record in records)
+
+
 def check(records=RECORDS, now=None):
     """Return last (or None), due, overdue, and how many setups never finished one."""
     now = now or time.time()

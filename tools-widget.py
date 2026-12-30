@@ -2223,7 +2223,8 @@ class Widget:
                 day = time.localtime(moment)[:4], place     # events are redone every hour
                 if day != events_day:
                     events, events_day = sky.highlights(sky.coming_up(here, moment)), day
-                GLib.idle_add(self.put, "backup", backup_reminder.check())
+                GLib.idle_add(self.put, "backup", backup_reminder.check()
+                              if backup_reminder.in_use() else None)
                 GLib.idle_add(self.put, "sky",
                               {**sky.tonight(here, moment), "now": moment, "events": events})
             if time.monotonic() >= next_weather or place != last_place:
