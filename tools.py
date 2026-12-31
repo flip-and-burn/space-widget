@@ -3,7 +3,7 @@
 
   tools.py           pick from a menu
   tools.py NAME      open one directly: pdf, duplicates, sky or backup
-  tools.py buttons   choose what the widget's last two buttons open
+  tools.py buttons   choose what the widget's buttons open
 
 Any other .py or .sh script you put in this folder is added to the menu by
 itself. The desktop widget uses this file too, so keep it in the same folder as
@@ -27,18 +27,19 @@ TOOLS = {
     "sky": ("Tonight's sky", "sky.py"),
     "backup": ("Backup check", "backup_reminder.py"),
 }
-# The widget's buttons: words, picture, and the script to run. "menu" opens the whole list.
-# The last two are yours to change with "tools.py buttons", which saves them in SETTINGS.
+# The widget's buttons, left to right: words, picture, and the script to run. No script means
+# the whole menu. Change any of them with "tools.py buttons", which saves them in SETTINGS.
+# button1 and button2 keep their old names, so choices saved before still work.
 STANDARD = {
-    "menu": ("Tools", "menu", ()),
-    "duplicates": ("Find duplicates", "duplicates", ("shred-duplicates.py",)),
+    "first": ("Tools", "menu", ()),
+    "second": ("Find duplicates", "duplicates", ("shred-duplicates.py",)),
     "button1": ("PDF tools", "pdf", ("pdf-tools.py",)),
     "button2": ("Tonight's sky", "sky", ("sky.py",)),
 }
-YOURS = ("button1", "button2")
 SETTINGS = Path.home() / ".config/tools-widget-buttons.json"
 PICTURES = {"bolt": "Lightning bolt", "arrow": "Arrow going up", "circle": "Circling arrows",
-            "pdf": "Page", "sky": "Stars", "safe": "Shield", "menu": "Wrench"}
+            "pdf": "Page", "duplicates": "Two pages", "sky": "Stars", "safe": "Shield",
+            "menu": "Wrench"}
 NOT_LISTED = {"tools.py", "tools-widget.py"}
 PDF_JOBS = ("merge", "split", "rotate", "ocr")
 
@@ -154,7 +155,7 @@ def works(button):
 def buttons():
     """Return {name: (words, picture, command)} for the widget, without any that won't work."""
     chosen = saved_buttons()
-    found = {**STANDARD, **{name: chosen[name] for name in YOURS if name in chosen}}
+    found = {**STANDARD, **{name: chosen[name] for name in STANDARD if name in chosen}}
     return {name: button for name, button in found.items() if works(button)}
 
 
@@ -181,34 +182,37 @@ def picked(answer, names):
 
 
 def choose_button():
-    """Ask what one of the last two buttons should open. Return (name, button)."""
-    now = buttons()
-    print("These two buttons on the widget are yours to change:")
-    numbered([now[name][0] if name in now else "(empty)" for name in YOURS])
-    which = picked(ask("Which one? "), YOURS)
+    """Ask what one of the buttons should open. Return (name, button)."""
+    now, names = buttons(), list(STANDARD)
+    print("The widget's buttons, left to right:")
+    numbered([now[name][0] if name in now else "(empty)" for name in names])
+    which = picked(ask("Which one? "), names)
     if which is None:
         return None
-    choices = everything()
+    choices = [*everything(), ("This menu of all the tools", "", ())]
     print("\nWhat should it open?")
     numbered([name for name, _, _ in choices])
     print("Or type where your own script is, like ~/scripts/photos.sh. Drag it here to fill it in.")
     answer = ask("A number, a script, or none for no button: ")
     if answer.lower() == "none":
-        return YOURS[which], None
+        return names[which], None
     n = picked(answer, choices)
     command = find_script(answer) if n is None else list(choices[n][2])
-    if not command:
+    if command is None:
         print("\nThere's no script there that can be run.")
         return None
-    script = Path(command[0])
-    words = (choices[n][0] if n is not None and choices[n][0] != script.name else
-             re.sub(r"[-_\s]+", " ", script.stem).strip().capitalize() or script.name)
+    usual = next((b for b in STANDARD.values() if list(b[2]) == command), None)
+    if usual:
+        words, picture, _ = usual
+    else:
+        script, picture = Path(command[0]), "bolt"
+        words = (choices[n][0] if n is not None and choices[n][0] != script.name else
+                 re.sub(r"[-_\s]+", " ", script.stem).strip().capitalize() or script.name)
     words = ask(f"\nWords on the button, two or three short ones. Enter for {words!r}: ") or words
-    usual = next((b[1] for b in STANDARD.values() if list(b[2]) == command), "bolt")
     print("\nWhich picture?")
     numbered(PICTURES.values())
-    n = picked(ask(f"Enter for {PICTURES.get(usual, 'the usual one').lower()}: "), PICTURES)
-    return YOURS[which], (words, usual if n is None else list(PICTURES)[n], command)
+    n = picked(ask(f"Enter for {PICTURES[picture].lower()}: "), PICTURES)
+    return names[which], (words, picture if n is None else list(PICTURES)[n], command)
 
 
 def choose_buttons():
@@ -223,12 +227,15 @@ def choose_buttons():
         print(f"\nIt couldn't be saved: {err}")
         return 1
     print("\nSaved. The widget shows it within a few seconds.")
+    if all(button[2] for button in buttons().values()):
+        print("No button opens this menu now. To change them again, run:")
+        print(f"  {HERE / 'tools.py'} buttons")
     return 0
 
 
 def menu():
     choices = [*everything(), ("Change the widget's buttons",
-                               "Choose what the last two buttons open.", None)]
+                               "Choose what each button opens.", None)]
     for n, (name, what, _) in enumerate(choices, 1):
         print(f"\n  {n}. {name}" + (f"\n     {what}" if what else ""))
     print()
@@ -257,9 +264,10 @@ def main(args):
         return run(*TOOLS[name][1:], *files)
     if name == "buttons":
         return choose_buttons()
-    if name in YOURS:
+    if name in STANDARD:
         if name in buttons():
-            return run(*buttons()[name][2])
+            command = buttons()[name][2]
+            return run(*command) if command else menu()
         print("That button's script is missing. Run tools.py buttons to choose another.")
         return 1
     print(f"There's no tool called {name}. Try: {', '.join(TOOLS)}, buttons")

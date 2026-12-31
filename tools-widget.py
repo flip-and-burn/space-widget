@@ -8,7 +8,7 @@
 
 Shows the time, weather, processor, memory, disk, battery, network speed and
 music, with buttons for the tools in tools.py. It never opens your files. To
-choose what the last two buttons open, run:  tools.py buttons
+choose what the buttons open, run:  tools.py buttons
 The clock is real: the Rocinante is the second hand, the blue planet is the
 minute hand and the ringed planet is the hour hand. The ship burns for half of
 each minute, flips, then brakes for the other half.
@@ -1046,6 +1046,8 @@ class Ship(Brush):
     def buttons(self):
         """A row of cockpit switches."""
         gap, height, row = 8, 96, self.s["buttons"]
+        if not row:         # every button can be left out
+            return
         width = (ROOM - gap * (len(row) - 1)) / len(row)
         for n, (name, (label, picture, _)) in enumerate(row.items()):
             x, y = LEFT + n * (width + gap), BUTTON_Y

@@ -16,9 +16,9 @@ wallpaper, behind your windows, and most of it is see-through.
   and other events.
 - **Solar system:** where every planet really is today, and how long a message or
   a ship would take to get there.
-- **Buttons:** open the small tools listed below. Two of the four are customizable:
+- **Buttons:** open the small tools listed below. All four are customizable:
   you pick what each one opens, its words and its picture. See
-  [Make two buttons your own](#make-two-buttons-your-own).
+  [Make the buttons your own](#make-the-buttons-your-own).
 
 The positions are real and worked out on your computer. Only the Ring near Uranus
 is made up. The numbers in these pictures are samples.
@@ -64,9 +64,10 @@ Close it:
 To change how see-through it is, edit `SOLID` near the top of `tools-widget.py`:
 0 is clear and 1 is solid.
 
-## Make two buttons your own
+## Make the buttons your own
 
-The last two buttons start as "PDF tools" and "Tonight's sky". To change them,
+The four buttons start as "Tools", "Find duplicates", "PDF tools" and "Tonight's
+sky", and you can change any of them. To do that,
 click **Tools** on the widget and pick "Change the widget's buttons", or run:
 
 ```bash
@@ -75,7 +76,8 @@ click **Tools** on the widget and pick "Change the widget's buttons", or run:
 
 It asks which button to change, what it should open, the words on it and a picture.
 It can open any tool in the list or your own `.py` or `.sh` script, wherever that is.
-Type `none` to leave a button out. The widget shows the change within a few seconds.
+Type `none` to leave a button out. If you replace the **Tools** button, you can still
+change things with the command above. The widget shows the change within a few seconds.
 
 Your choices are saved in `~/.config/tools-widget-buttons.json`, not in this folder.
 A button disappears if its script is missing when the widget looks for it.
