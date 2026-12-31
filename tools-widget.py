@@ -7,8 +7,8 @@
   tools-widget.py --picture FILE  save a sample picture of it, made-up numbers
 
 Shows the time, weather, processor, memory, disk, battery, network speed and
-music, with buttons for the tools in tools.py. It never opens your files. To
-choose what the buttons open, run:  tools.py buttons
+music, with four blank buttons to fill in. It never opens your files. Click a
+blank button to choose what it opens, and right-click it to change that later.
 The clock is real: the Rocinante is the second hand, the blue planet is the
 minute hand and the ringed planet is the hour hand. The ship burns for half of
 each minute, flips, then brakes for the other half.
@@ -853,6 +853,7 @@ class Dial(Brush):
 HIGH, LOW, LOW_DISK = 0.85, 0.2, 0.1
 # Small line drawings: each is a few lines through these points, about 12 out from the middle.
 SHAPES = {
+    "add": (((-9, 0), (9, 0)), ((0, -9), (0, 9))),
     "menu": (((-3, 12), (-3, 1), (-8, -4), (-8, -9), (-4, -12), (-4, -6), (0, -3), (4, -6),
               (4, -12), (8, -9), (8, -4), (3, 1), (3, 12), (-3, 12)),),
     "duplicates": (((-4, -4), (7, -4), (11, 0), (11, 12), (-4, 12), (-4, -4)),
@@ -1044,12 +1045,13 @@ class Ship(Brush):
         self.c.close_path()
 
     def buttons(self):
-        """A row of cockpit switches."""
+        """A row of cockpit switches. The blank ones are dimmer, with a plus sign."""
         gap, height, row = 8, 96, self.s["buttons"]
-        if not row:         # every button can be left out
+        if not row:         # every button can be hidden
             return
         width = (ROOM - gap * (len(row) - 1)) / len(row)
-        for n, (name, (label, picture, _)) in enumerate(row.items()):
+        for n, (name, button) in enumerate(row.items()):
+            label, picture, _ = button or ("Add", "add", ())
             x, y = LEFT + n * (width + gap), BUTTON_Y
             middle = x + width / 2
             hover = self.s["hover"] == ("tool", name)
@@ -1061,17 +1063,18 @@ class Ship(Brush):
             self.c.fill_preserve()
             if hover:
                 self.glow(1.2, CYAN)
-            self.brackets(x, y, width, height, 9, WHITE if hover else CYAN, 1)
-            self.halo(middle, y + 30, 30, CYAN, 0.45 if hover else 0.16)
-            self.shape(picture, middle, y + 30, WHITE if hover else CYAN, 1.1)
+            self.brackets(x, y, width, height, 9, WHITE if hover else CYAN,
+                          1 if button or hover else 0.45)
+            self.halo(middle, y + 30, 30, CYAN, 0.45 if hover else 0.16 if button else 0.06)
+            self.shape(picture, middle, y + 30, WHITE if hover else CYAN if button else LILAC, 1.1)
             # Long names go on two lines, split as evenly as they can be.
             words = label.split()
             lines = min(((" ".join(words[:k]), " ".join(words[k:])) for k in range(len(words))),
                         key=lambda pair: max(map(len, pair)))
             first = 66 if lines[0] else 57              # one line sits in the middle of the two
             for k, line in enumerate(lines):
-                self.text(line, middle, y + first + 17 * k, 14, WHITE, room=width - 6,
-                          font=LABEL_FONT)
+                self.text(line, middle, y + first + 17 * k, 14,
+                          WHITE if button or hover else LILAC, room=width - 6, font=LABEL_FONT)
             self.spots.append((x, y, width, height, ("tool", name)))
 
     def forecast(self):
@@ -1947,7 +1950,8 @@ def sample_state():
             "backup": {"last": moment - 12 * 86400, "due": moment + 79 * 86400,
                        "overdue": False, "unfinished": 0}, "cpu": 0.34, "memory": 0.58,
             "disk": 0.4, "free": 512 * 1024**3, "battery": 0.15, "charging": False,
-            "buttons": tools.STANDARD, "drives": ["Sample Drive"], "down": 2_400_000, "up": 180_000,
+            "buttons": dict.fromkeys(tools.SLOTS), "drives": ["Sample Drive"],
+            "down": 2_400_000, "up": 180_000,
             "music": {"title": "A Made-Up Song With a Long Title", "artist": "Sample Artist",
                       "playing": True}}
 
@@ -2256,10 +2260,13 @@ class Widget:
 
     def on_click(self, _area, event):
         action = self.action_at(event.x, event.y)
-        if event.type != Gdk.EventType.BUTTON_PRESS or event.button != 1 or not action:
+        if event.type != Gdk.EventType.BUTTON_PRESS or event.button not in (1, 3) or not action:
             return
         kind, name = action
-        if kind == "music":
+        if event.button == 3:       # a right-click only does something on the four buttons
+            if kind == "tool":
+                self.launch("cosmic-term", "--", str(HERE / "tools.py"), "--pause", "buttons", name)
+        elif kind == "music":
             threading.Thread(target=self.music.press, args=(name,), daemon=True).start()
         elif kind == "theme":
             use_theme(name)

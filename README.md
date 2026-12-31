@@ -16,9 +16,8 @@ wallpaper, behind your windows, and most of it is see-through.
   and other events.
 - **Solar system:** where every planet really is today, and how long a message or
   a ship would take to get there.
-- **Buttons:** open the small tools listed below. All four are customizable:
-  you pick what each one opens, its words and its picture. See
-  [Make the buttons your own](#make-the-buttons-your-own).
+- **Buttons:** four blank ones, for whatever you like. Click one to choose what it
+  opens, its words and its picture. See [Fill in the buttons](#fill-in-the-buttons).
 
 The positions are real and worked out on your computer. Only the Ring near Uranus
 is made up. The numbers in these pictures are samples.
@@ -64,23 +63,22 @@ Close it:
 To change how see-through it is, edit `SOLID` near the top of `tools-widget.py`:
 0 is clear and 1 is solid.
 
-## Make the buttons your own
+## Fill in the buttons
 
-The four buttons start as "Tools", "Find duplicates", "PDF tools" and "Tonight's
-sky", and you can change any of them. To do that,
-click **Tools** on the widget and pick "Change the widget's buttons", or run:
+The four buttons start blank. Click one marked **Add**, and it asks what to open, the
+words to show and a picture. It can open any of the tools below, a menu of them all, or
+your own `.py` or `.sh` script, wherever that is.
+
+To change a button later, right-click it. Type `blank` to empty it again, or `none` to
+hide it. You can also do all of this without the widget:
 
 ```bash
 ./tools.py buttons
 ```
 
-It asks which button to change, what it should open, the words on it and a picture.
-It can open any tool in the list or your own `.py` or `.sh` script, wherever that is.
-Type `none` to leave a button out. If you replace the **Tools** button, you can still
-change things with the command above. The widget shows the change within a few seconds.
-
-Your choices are saved in `~/.config/tools-widget-buttons.json`, not in this folder.
-A button disappears if its script is missing when the widget looks for it.
+The widget shows the change within a few seconds. Your choices are saved in
+`~/.config/tools-widget-buttons.json`, not in this folder. A button goes back to **Add**
+while its script is missing.
 
 ## The tools
 

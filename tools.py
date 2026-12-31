@@ -27,15 +27,16 @@ TOOLS = {
     "sky": ("Tonight's sky", "sky.py"),
     "backup": ("Backup check", "backup_reminder.py"),
 }
-# The widget's buttons, left to right: words, picture, and the script to run. No script means
-# the whole menu. Change any of them with "tools.py buttons", which saves them in SETTINGS.
-# button1 and button2 keep their old names, so choices saved before still work.
-STANDARD = {
-    "first": ("Tools", "menu", ()),
-    "second": ("Find duplicates", "duplicates", ("shred-duplicates.py",)),
-    "button1": ("PDF tools", "pdf", ("pdf-tools.py",)),
-    "button2": ("Tonight's sky", "sky", ("sky.py",)),
-}
+# The widget's four buttons, left to right. They start blank, and "tools.py buttons" fills them in.
+# The names only matter in SETTINGS. The last two are older, so choices saved before still work.
+SLOTS = ("first", "second", "button1", "button2")
+# Words and a picture to suggest for these scripts. No script means the whole menu.
+SUGGESTED = (
+    ("Tools", "menu", ()),
+    ("Find duplicates", "duplicates", ("shred-duplicates.py",)),
+    ("PDF tools", "pdf", ("pdf-tools.py",)),
+    ("Tonight's sky", "sky", ("sky.py",)),
+)
 SETTINGS = Path.home() / ".config/tools-widget-buttons.json"
 PICTURES = {"bolt": "Lightning bolt", "arrow": "Arrow going up", "circle": "Circling arrows",
             "pdf": "Page", "duplicates": "Two pages", "sky": "Stars", "safe": "Shield",
@@ -153,10 +154,13 @@ def works(button):
 
 
 def buttons():
-    """Return {name: (words, picture, command)} for the widget, without any that won't work."""
+    """Return {slot: (words, picture, command)} for the widget.
+
+    A blank button is None, and so is one that won't work. A hidden one isn't there at all.
+    """
     chosen = saved_buttons()
-    found = {**STANDARD, **{name: chosen[name] for name in STANDARD if name in chosen}}
-    return {name: button for name, button in found.items() if works(button)}
+    return {slot: chosen[slot] if works(chosen.get(slot)) else None for slot in SLOTS
+            if slot not in chosen or chosen[slot] is not None}
 
 
 def find_script(text):
@@ -181,27 +185,36 @@ def picked(answer, names):
     return int(answer) - 1 if answer.isdecimal() and 1 <= int(answer) <= len(names) else None
 
 
-def choose_button():
-    """Ask what one of the buttons should open. Return (name, button)."""
-    now, names = buttons(), list(STANDARD)
-    print("The widget's buttons, left to right:")
-    numbered([now[name][0] if name in now else "(empty)" for name in names])
-    which = picked(ask("Which one? "), names)
-    if which is None:
-        return None
+def choose_button(slot=None):
+    """Ask what a button should open. Return (slot, button), or None to change nothing.
+
+    The button is "blank" to empty it, or None to hide it.
+    """
+    now = buttons()
+    names = ["(hidden)" if name not in now else now[name][0] if now[name] else "(blank)"
+             for name in SLOTS]
+    if slot not in SLOTS:
+        print("The widget's buttons, left to right:")
+        numbered(names)
+        which = picked(ask("Which one? "), SLOTS)
+        if which is None:
+            return None
+        slot = SLOTS[which]
+    n = SLOTS.index(slot)
     choices = [*everything(), ("This menu of all the tools", "", ())]
-    print("\nWhat should it open?")
+    print(f"\nButton {n + 1} is {names[n]} now. What should it open?")
     numbered([name for name, _, _ in choices])
     print("Or type where your own script is, like ~/scripts/photos.sh. Drag it here to fill it in.")
-    answer = ask("A number, a script, or none for no button: ")
-    if answer.lower() == "none":
-        return names[which], None
+    print("Type blank to empty the button, or none to hide it.")
+    answer = ask("What should it open? ")
+    if answer.lower() in ("blank", "none"):
+        return slot, "blank" if answer.lower() == "blank" else None
     n = picked(answer, choices)
     command = find_script(answer) if n is None else list(choices[n][2])
     if command is None:
         print("\nThere's no script there that can be run.")
         return None
-    usual = next((b for b in STANDARD.values() if list(b[2]) == command), None)
+    usual = next((b for b in SUGGESTED if list(b[2]) == command), None)
     if usual:
         words, picture, _ = usual
     else:
@@ -212,30 +225,35 @@ def choose_button():
     print("\nWhich picture?")
     numbered(PICTURES.values())
     n = picked(ask(f"Enter for {PICTURES[picture].lower()}: "), PICTURES)
-    return names[which], (words, picture if n is None else list(PICTURES)[n], command)
+    return slot, (words, picture if n is None else list(PICTURES)[n], command)
 
 
-def choose_buttons():
-    choice = choose_button()
+def choose_buttons(slot=None):
+    choice = choose_button(slot)
     if choice is None:
         print("Nothing was changed.")
         return 0
+    slot, button = choice
+    saved = {**saved_buttons(), slot: button}
+    if button == "blank":
+        del saved[slot]
     try:
         SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS.write_text(json.dumps({**saved_buttons(), choice[0]: choice[1]}, indent=2) + "\n")
+        SETTINGS.write_text(json.dumps(saved, indent=2) + "\n")
     except OSError as err:
         print(f"\nIt couldn't be saved: {err}")
         return 1
     print("\nSaved. The widget shows it within a few seconds.")
-    if all(button[2] for button in buttons().values()):
-        print("No button opens this menu now. To change them again, run:")
-        print(f"  {HERE / 'tools.py'} buttons")
+    if button is None:
+        print(f"To bring the button back, run:\n  {HERE / 'tools.py'} buttons")
+    elif button != "blank":
+        print("To change it later, right-click the button.")
     return 0
 
 
 def menu():
     choices = [*everything(), ("Change the widget's buttons",
-                               "Choose what each button opens.", None)]
+                               "Choose what each button opens, or empty it.", None)]
     for n, (name, what, _) in enumerate(choices, 1):
         print(f"\n  {n}. {name}" + (f"\n     {what}" if what else ""))
     print()
@@ -263,13 +281,14 @@ def main(args):
     if name in TOOLS:
         return run(*TOOLS[name][1:], *files)
     if name == "buttons":
-        return choose_buttons()
-    if name in STANDARD:
-        if name in buttons():
-            command = buttons()[name][2]
-            return run(*command) if command else menu()
-        print("That button's script is missing. Run tools.py buttons to choose another.")
-        return 1
+        return choose_buttons(*files[:1])
+    if name in SLOTS:
+        button = buttons().get(name)
+        if button:
+            return run(*button[2]) if button[2] else menu()
+        if saved_buttons().get(name):
+            print("That button's script is missing. You can choose another.")
+        return choose_buttons(name)
     print(f"There's no tool called {name}. Try: {', '.join(TOOLS)}, buttons")
     return 2
 
