@@ -16,8 +16,9 @@ wallpaper, behind your windows, and most of it is see-through.
   and other events.
 - **Solar system:** where every planet really is today, and how long a message or
   a ship would take to get there.
-- **Buttons:** open the small tools listed below. Two of them can open your own
-  scripts instead.
+- **Buttons:** open the small tools listed below. Two of the four are customizable:
+  you pick what each one opens, its words and its picture. See
+  [Make two buttons your own](#make-two-buttons-your-own).
 
 The positions are real and worked out on your computer. Only the Ring near Uranus
 is made up. The numbers in these pictures are samples.
